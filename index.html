@@ -1,0 +1,798 @@
+<!-- Chosen Palette: Cool Tech (Indigo/Slate/White) -->
+<!-- Application Structure Plan: Uma SPA com navegação principal por abas (topo) para as 4 tarefas-chave (Autenticação, Criar Anúncios, Buscar Dados, Postar no Instagram). Ao selecionar uma aba de tarefa complexa (como "Criar Anúncios" ou "Postar no Instagram"), é apresentado um layout de 2 colunas: uma barra de navegação vertical à esquerda para os sub-tópicos ou passos (ex: Campanha, Conjunto, Anúncio) e a área de conteúdo principal à direita. Esta estrutura, inspirada em portais de documentação modernos (ex: Stripe, Vercel), foi escolhida para fornecer um "mapa" visual claro do conteúdo, melhorar a navegabilidade em seções densas e oferecer uma experiência de usuário mais profissional e organizada em comparação com um documento linear. O fluxo é: 1. Escolher a tarefa principal (aba superior). 2. Navegar pelos passos/tópicos dessa tarefa (barra lateral). 3. Consumir o conteúdo e copiar o código (área principal). -->
+<!-- Visualization & Content Choices: Report Info: Tabelas de parâmetros da API. -> Goal: Informar/Referência. -> Viz: HTML <table> (estilizado com Tailwind). -> Interaction: Nenhuma. -> Justification: Método semântico e mais claro para dados tabulares. | Report Info: Exemplos de código cURL. -> Goal: Utilitário para desenvolvedor. -> Viz: HTML <pre><code> com cores de texto para simular destaque de sintaxe. -> Interaction: Botão "Copiar" (JS). -> Justification: Funcionalidade essencial para um guia de API, aumentando a utilidade. | Report Info: Fluxos hierárquicos e processuais (Criação de Anúncios, Post no Instagram). -> Goal: Guiar o usuário. -> Viz: Layout de 2 colunas com navegação vertical (HTML/Tailwind). -> Interaction: Clique nos itens da navegação vertical para alternar o conteúdo na área principal (JS). -> Justification: Este padrão de UI/UX é superior para documentação técnica, pois mantém o contexto (outros passos) visível enquanto o usuário se concentra em um tópico. | (Nenhum gráfico Chart.js usado, pois o relatório de origem é puramente textual/técnico, sem dados quantitativos para visualização.) -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo da API Meta v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .main-nav-btn {
+            transition: all 0.3s ease;
+        }
+        .main-nav-btn.active {
+            background-color: #4f46e5;
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3), 0 2px 4px -2px rgba(79, 70, 229, 0.2);
+        }
+        .main-nav-btn:not(.active):hover {
+            background-color: #eef2ff;
+            color: #4f46e5;
+        }
+        .v-nav-btn {
+            display: block;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+            color: #475569;
+            font-weight: 500;
+        }
+        .v-nav-btn:hover {
+            background-color: #f1f5f9;
+            color: #334155;
+        }
+        .v-nav-btn.active {
+            background-color: #eef2ff;
+            color: #4f46e5;
+            font-weight: 600;
+            border-left-color: #4f46e5;
+        }
+        .hidden {
+            display: none;
+        }
+        pre {
+            background-color: #0f172a;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            position: relative;
+        }
+        pre code .token-key { color: #93c5fd; }
+        pre code .token-string { color: #a5f3fc; }
+        pre code .token-url { color: #fde047; }
+        pre code .token-comment { color: #64748b; }
+        
+        .copy-btn {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background-color: #312e81;
+            color: #eef2ff;
+            border: 1px solid #4f46e5;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .copy-btn:hover {
+            background-color: #4f46e5;
+        }
+        h2 {
+            font-size: 2.25rem;
+            line-height: 2.5rem;
+            font-weight: 700;
+            color: #312e81;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e0e7ff;
+            padding-bottom: 0.75rem;
+        }
+        h3 {
+            font-size: 1.875rem;
+            line-height: 2.25rem;
+            font-weight: 600;
+            color: #4338ca;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+        h4 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #4f46e5;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        th, td {
+            border: 1px solid #e0e7ff;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            font-weight: 600;
+        }
+        td {
+            background-color: #ffffff;
+        }
+        td code {
+            background-color: #eef2ff;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            color: #4f46e5;
+            font-weight: 500;
+        }
+        .doc-link {
+            display: inline-block;
+            margin-top: 0.5rem;
+            margin-right: 0.5rem;
+            padding: 0.5rem 1rem;
+            background-color: #eef2ff;
+            color: #4f46e5;
+            font-weight: 500;
+            border-radius: 0.375rem;
+            text-decoration: none;
+            transition: background-color 0.2s;
+            border: 1px solid #c7d2fe;
+        }
+        .doc-link:hover {
+            background-color: #e0e7ff;
+        }
+        .icon {
+            font-size: 1.5rem;
+            margin-right: 0.75rem;
+            flex-shrink: 0;
+        }
+        .main-nav-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1 1 0;
+            min-width: 200px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        <header class="text-center mb-10">
+            <h1 class="text-5xl font-bold text-[#312e81] mb-3">Guia de Referência Interativo da API Graph</h1>
+            <p class="text-xl text-slate-600">Referência técnica para Meta Ads e Publicação no Instagram</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8" id="main-nav">
+            <button class="main-nav-btn active py-4 px-6 rounded-lg" data-target="auth-content">
+                <span class="icon">🔑</span> Visão Geral & Autenticação
+            </button>
+            <button class="main-nav-btn py-4 px-6 rounded-lg" data-target="create-ads-content">
+                <span class="icon">🚀</span> Criar Anúncios (POST)
+            </button>
+            <button class="main-nav-btn py-4 px-6 rounded-lg" data-target="get-data-content">
+                <span class="icon">📊</span> Buscar Dados & Insights (GET)
+            </button>
+            <button class="main-nav-btn py-4 px-6 rounded-lg" data-target="post-insta-content">
+                <span class="icon">📸</span> Publicar no Instagram (POST)
+            </button>
+        </nav>
+
+        <main id="main-content">
+
+            <!-- ============================================= -->
+            <!-- 1. AUTH & FUNDAMENTOS                         -->
+            <!-- ============================================= -->
+            <section id="auth-content" class="main-section bg-white p-6 sm:p-8 md:p-10 rounded-xl shadow-lg border border-indigo-100">
+                <h2><span class="icon">🔑</span> Parte I: Fundamentos e Autenticação</h2>
+                <p class="text-lg text-slate-700 mb-6">Antes de executar qualquer chamada à API, é imperativo compreender a arquitetura, o modelo de autenticação e a estrutura hierárquica dos objetos de publicidade. Esta base é crucial para construir integrações robustas.</p>
+
+                <h3>1.1 Visão Geral da Arquitetura</h3>
+                <p class="mb-4">A interação com o ecossistema Meta é governada pela <strong>API Graph</strong>. A <strong>Marketing API</strong> não é um sistema isolado; é uma coleção especializada de endpoints construída sobre a fundação da API Graph.</p>
+                <p class="mb-4">Esta abordagem unificada significa que todas as chamadas aderem à sintaxe e ao modelo de autenticação da API Graph. A vantagem é a interoperabilidade: um <code>page_id</code> é o mesmo identificador para gerir uma Página ou para criar um anúncio para ela.</p>
+                <a href="https://developers.facebook.com/docs/graph-api/overview" target="_blank" class="doc-link">Doc: Visão Geral da API Graph &rarr;</a>
+                <a href="https://developers.facebook.com/docs/marketing-api/overview" target="_blank" class="doc-link">Doc: Visão Geral da Marketing API &rarr;</a>
+
+                <h3>1.2 Autenticação e Autorização</h3>
+                <p class="mb-4">O acesso requer um <code>access_token</code> em cada chamada. Para automações de servidor, o método recomendado é a utilização de um <strong>Utilizador de Sistema (System User)</strong> do Gestor de Negócios (Business Manager).</p>
+                <p class="mb-4">Isto desvincula a autenticação de uma conta pessoal, garantindo estabilidade e segurança. Se a autenticação dependesse de um token de um utilizador humano, a integração falharia se essa pessoa saísse da organização.</p>
+                
+                <h4>Fluxo de Geração de Token (Utilizador de Sistema):</h4>
+                <ol class="list-decimal list-inside space-y-3 mb-4 pl-4 bg-slate-50 p-5 rounded-lg border border-slate-200">
+                    <li><strong>Criar uma App Meta:</strong> Aceda ao painel de programadores e crie uma nova app. Anote o <code>App ID</code> e <code>App Secret</code>.</li>
+                    <li><strong>Adicionar a App ao Gestor de Negócios:</strong> Em "Definições do Negócio > Contas > Apps", adicione a sua app.</li>
+                    <li><strong>Criar um Utilizador de Sistema:</strong> Em "Utilizadores > Utilizadores de Sistema", crie um novo utilizador com a função "Administrador".</li>
+                    <li><strong>Atribuir Ativos:</strong> Atribua as contas de anúncios, Páginas e contas do Instagram necessárias a este utilizador.</li>
+                    <li><strong>Gerar o Token de Acesso:</strong> Selecione o utilizador, clique em "Gerar Novo Token", escolha a app e selecione as permissões (scopes) necessárias.</li>
+                </ol>
+
+                <h4>Permissões (Scopes) Essenciais:</h4>
+                <ul class="list-disc list-inside space-y-1 mb-4 pl-4">
+                    <li><strong>Para Anúncios:</strong> <code>ads_management</code>, <code>ads_read</code>, <code>read_insights</code></li>
+                    <li><strong>Para Publicação no Instagram:</strong> <code>instagram_basic</code>, <code>instagram_content_publish</code>, <code>pages_read_engagement</code></li>
+                </ul>
+                <a href="https://developers.facebook.com/docs/marketing-api/access#system-user" target="_blank" class="doc-link">Doc: Autenticação com Utilizador de Sistema &rarr;</a>
+
+                <h3>1.3 Estrutura Hierárquica de Anúncios</h3>
+                <p class="mb-4">A estrutura de anúncios da Meta é estritamente hierárquica e impõe uma ordem lógica na criação e gestão.</p>
+                <div class="space-y-4">
+                    <div class="p-4 bg-slate-100 rounded-lg border border-slate-200">
+                        <strong class="text-lg text-slate-800">1. Conta de Anúncios (<code>act_{AD_ACCOUNT_ID}</code>)</strong>
+                        <p class="text-sm text-slate-600">O contentor de topo para todas as atividades de publicidade.</p>
+                    </div>
+                    <div class="flex items-start">
+                        <span class="text-2xl text-slate-400 mr-3 mt-2">↳</span>
+                        <div class="p-4 bg-slate-100 rounded-lg border border-slate-200 flex-1">
+                            <strong class="text-lg text-slate-800">2. Campanha (<code>/{AD_CAMPAIGN_ID}</code>)</strong>
+                            <p class="text-sm text-slate-600">Nível mais alto. Define um único objetivo de marketing (ex: <code>OUTCOME_TRAFFIC</code>).</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start ml-8">
+                        <span class="text-2xl text-slate-400 mr-3 mt-2">↳</span>
+                        <div class="p-4 bg-slate-100 rounded-lg border border-slate-200 flex-1">
+                            <strong class="text-lg text-slate-800">3. Conjunto de Anúncios (<code>/{AD_SET_ID}</code>)</strong>
+                            <p class="text-sm text-slate-600">Define público-alvo, orçamento, calendário e estratégia de licitação.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start ml-16">
+                        <span class="text-2xl text-slate-400 mr-3 mt-2">↳</span>
+                        <div class="p-4 bg-slate-100 rounded-lg border border-slate-200 flex-1">
+                            <strong class="text-lg text-slate-800">4. Anúncio (<code>/{AD_ID}</code>)</strong>
+                            <p class="text-sm text-slate-600">Contém o criativo (texto, imagem/vídeo) mostrado aos utilizadores.</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="mt-4 bg-indigo-50 border border-indigo-200 text-indigo-800 p-4 rounded-lg"><strong>Importante:</strong> As configurações num nível superior restringem as opções nos níveis inferiores. O <code>objective</code> da Campanha determina os <code>optimization_goal</code> válidos no Conjunto de Anúncios.</p>
+                <a href="https://developers.facebook.com/docs/marketing-api/campaigns" target="_blank" class="doc-link">Doc: Estrutura de Campanhas &rarr;</a>
+
+            </section>
+
+            <!-- ============================================= -->
+            <!-- 2. CRIAR ANÚNCIOS (POST)                      -->
+            <!-- ============================================= -->
+            <section id="create-ads-content" class="main-section hidden">
+                <div class="flex flex-col md:flex-row gap-8">
+                    <!-- Navegação Vertical -->
+                    <aside class="w-full md:w-1/4">
+                        <h2 class="text-3xl !mb-5">Criar Anúncios</h2>
+                        <nav id="create-ads-vnav" class="space-y-1">
+                            <button class="v-nav-btn active" data-target="campaign-step">Passo 1: Campanha</button>
+                            <button class="v-nav-btn" data-target="adset-step">Passo 2: Conjunto de Anúncios</button>
+                            <button class="v-nav-btn" data-target="creative-step">Passo 3: Criativo</button>
+                            <button class="v-nav-btn" data-target="ad-step">Passo 4: Anúncio</button>
+                        </nav>
+                    </aside>
+                    
+                    <!-- Conteúdo -->
+                    <div class="w-full md:w-3/4 bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-indigo-100">
+                        
+                        <div id="campaign-step" class="create-ads-pane">
+                            <h3>Passo 1: O Nó de Campanha</h3>
+                            <p class="mb-4">A campanha é o ponto de partida. Define o objetivo geral e serve como um contentor para conjuntos de anúncios.<br><strong>Endpoint:</strong> <code>POST /act_{AD_ACCOUNT_ID}/campaigns</code></p>
+                            
+                            <div class="overflow-x-auto">
+                                <table>
+                                    <thead>
+                                        <tr><th>Parâmetro</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th><th>Exemplo</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>name</code></td>
+                                            <td>string</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>O nome da campanha.</td>
+                                            <td><code>"Campanha de Tráfego Verão 2025"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>objective</code></td>
+                                            <td>enum</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Objetivo da campanha (ex: <code>OUTCOME_TRAFFIC</code>, <code>OUTCOME_SALES</code>).</td>
+                                            <td><code>"OUTCOME_TRAFFIC"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>status</code></td>
+                                            <td>enum</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Estado inicial (<code>ACTIVE</code> ou <code>PAUSED</code>). Recomenda-se <code>PAUSED</code>.</td>
+                                            <td><code>"PAUSED"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>special_ad_categories</code></td>
+                                            <td>list&lt;enum&gt;</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Categoria especial (<code>CREDIT</code>, <code>EMPLOYMENT</code>, etc.). Usar <code>[]</code> ou <code>NONE</code> se não aplicar.</td>
+                                            <td><code>[]</code></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <a href="https://developers.facebook.com/docs/marketing-api/reference/ad-campaign-group/" target="_blank" class="doc-link">Doc: Nó de Campanha &rarr;</a>
+                            
+                            <h4 class="mt-6">Exemplo de Chamada (cURL)</h4>
+                            <pre id="code-campaign"><button class="copy-btn" data-target="code-campaign">Copiar</button><code><span class="token-key">curl</span> -X POST \
+  -F <span class="token-string">'name=Campanha de Tráfego Verão 2025'</span> \
+  -F <span class="token-string">'objective=OUTCOME_TRAFFIC'</span> \
+  -F <span class="token-string">'status=PAUSED'</span> \
+  -F <span class="token-string">'special_ad_categories=[]'</span> \
+  -F <span class="token-string">'access_token=&lt;ACCESS_TOKEN&gt;'</span> \
+  <span class="token-url">https://graph.facebook.com/v24.0/act_{AD_ACCOUNT_ID}/campaigns</span></code></pre>
+                        </div>
+
+                        <div id="adset-step" class="create-ads-pane hidden">
+                            <h3>Passo 2: O Nó de Conjunto de Anúncios</h3>
+                            <p class="mb-4">Define as audiências, orçamentos, calendários e posicionamentos.<br><strong>Endpoint:</strong> <code>POST /act_{AD_ACCOUNT_ID}/adsets</code></p>
+                            
+                            <div class="overflow-x-auto">
+                                <table>
+                                    <thead>
+                                        <tr><th>Parâmetro</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th><th>Exemplo</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>name</code></td>
+                                            <td>string</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Nome do conjunto de anúncios.</td>
+                                            <td><code>"Público-alvo Portugal 25-45"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>campaign_id</code></td>
+                                            <td>string</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>O ID da campanha-mãe.</td>
+                                            <td><code>"&lt;CAMPAIGN_ID&gt;"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>status</code></td>
+                                            <td>enum</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Estado inicial.</td>
+                                            <td><code>"PAUSED"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>daily_budget</code></td>
+                                            <td>integer</td>
+                                            <td><span class="font-bold text-yellow-600">Condicional</span></td>
+                                            <td>Orçamento diário em cêntimos (ex: 1000 = 10.00).</td>
+                                            <td><code>1000</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>optimization_goal</code></td>
+                                            <td>enum</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Otimização (ex: <code>LINK_CLICKS</code>).</td>
+                                            <td><code>"LINK_CLICKS"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>billing_event</code></td>
+                                            <td>enum</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Evento de cobrança (ex: <code>IMPRESSIONS</code>).</td>
+                                            <td><code>"IMPRESSIONS"</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>targeting</code></td>
+                                            <td>JSON object</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Objeto JSON que define o público-alvo.</td>
+                                            <td><code>{"geo_locations":...}</code></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <a href="https://developers.facebook.com/docs/marketing-api/reference/ad-account/adsets/" target="_blank" class="doc-link">Doc: Nó de Conjunto de Anúncios &rarr;</a>
+                            <a href="https://developers.facebook.com/docs/marketing-api/audiences/reference/basic-targeting/" target="_blank" class="doc-link">Doc: Referência de Targeting &rarr;</a>
+                            
+                            <h4 class="mt-6">Exemplo de Chamada (cURL)</h4>
+                            <pre id="code-adset"><button class="copy-btn" data-target="code-adset">Copiar</button><code><span class="token-key">curl</span> -X POST \
+  -F <span class="token-string">'name=Público-alvo Portugal 25-45'</span> \
+  -F <span class="token-string">'campaign_id=&lt;CAMPAIGN_ID&gt;'</span> \
+  -F <span class="token-string">'status=PAUSED'</span> \
+  -F <span class="token-string">'daily_budget=1000'</span> \
+  -F <span class="token-string">'billing_event=IMPRESSIONS'</span> \
+  -F <span class="token-string">'optimization_goal=LINK_CLICKS'</span> \
+  -F <span class="token-string">'targeting={"geo_locations":{"countries":["PT"]},"age_min":25,"age_max":45,"publisher_platforms":["facebook","instagram"]}'</span> \
+  -F <span class="token-string">'access_token=&lt;ACCESS_TOKEN&gt;'</span> \
+  <span class="token-url">https://graph.facebook.com/v24.0/act_{AD_ACCOUNT_ID}/adsets</span></code></pre>
+                        </div>
+                        
+                        <div id="creative-step" class="create-ads-pane hidden">
+                            <h3>Passo 3: O Nó de Criativo de Anúncio</h3>
+                            <p class="mb-4">O criativo é o conteúdo visual e textual. Pode promover um post existente (<code>object_story_id</code>) ou criar um novo "dark post" (<code>object_story_spec</code>).<br><strong>Endpoint:</strong> <code>POST /act_{AD_ACCOUNT_ID}/adcreatives</code></p>
+                            
+                            <div class="overflow-x-auto">
+                                <table>
+                                    <thead>
+                                        <tr><th>Parâmetro</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th><th>Cenário</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>name</code></td>
+                                            <td>string</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Nome do criativo.</td>
+                                            <td>Todos</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>object_story_id</code></td>
+                                            <td>string</td>
+                                            <td><span class="font-bold text-yellow-600">Condicional</span></td>
+                                            <td>ID de um post de página existente (<code>&lt;PAGE_ID&gt;_&lt;POST_ID&gt;</code>).</td>
+                                            <td>Post Existente</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>object_story_spec</code></td>
+                                            <td>JSON object</td>
+                                            <td><span class="font-bold text-yellow-600">Condicional</span></td>
+                                            <td>Especificação para criar um novo "dark post".</td>
+                                            <td>Dark Post</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>asset_feed_spec</code></td>
+                                            <td>JSON object</td>
+                                            <td><span class="font-bold text-yellow-600">Condicional</span></td>
+                                            <td>Especificação para criativos dinâmicos (Advantage+).</td>
+                                            <td>Criativo Dinâmico</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <a href="https://developers.facebook.com/docs/marketing-api/reference/ad-creative/" target="_blank" class="doc-link">Doc: Nó de Criativo &rarr;</a>
+
+                            <h4 class="mt-6">Exemplo de Chamada (Dark Post de Link)</h4>
+                            <p class="mb-2">Nota: O <code>image_hash</code> é obtido através do upload prévio da imagem para a conta de anúncios.</p>
+                            <pre id="code-creative"><button class="copy-btn" data-target="code-creative">Copiar</button><code><span class="token-key">curl</span> -X POST \
+  -F <span class="token-string">'name=Criativo de Verão - Imagem A'</span> \
+  -F <span class="token-string">'object_story_spec={
+        "page_id": "&lt;PAGE_ID&gt;",
+        "link_data": {
+            "message": "Descubra a nossa nova coleção!",
+            "link": "https://www.example.com/nova-colecao",
+            "image_hash": "&lt;IMAGE_HASH&gt;",
+            "call_to_action": {
+                "type": "SHOP_NOW"
+            }
+        }
+    }'</span> \
+  -F <span class="token-string">'access_token=&lt;ACCESS_TOKEN&gt;'</span> \
+  <span class="token-url">https://graph.facebook.com/v24.0/act_{AD_ACCOUNT_ID}/adcreatives</span></code></pre>
+                        </div>
+                        
+                        <div id="ad-step" class="create-ads-pane hidden">
+                            <h3>Passo 4: O Nó de Anúncio</h3>
+                            <p class="mb-4">O objeto final que une o criativo ao conjunto de anúncios, completando a hierarquia.<br><strong>Endpoint:</strong> <code>POST /act_{AD_ACCOUNT_ID}/ads</code></p>
+                            
+                            <div class="overflow-x-auto">
+                                <table>
+                                    <thead>
+                                        <tr><th>Parâmetro</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>name</code></td>
+                                            <td>string</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>O nome do anúncio.</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>adset_id</code></td>
+                                            <td>string</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>ID do conjunto de anúncios (do Passo 2).</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>creative</code></td>
+                                            <td>JSON object</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Objeto JSON contendo o <code>creative_id</code> (do Passo 3).</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>status</code></td>
+                                            <td>enum</td>
+                                            <td><span class="font-bold text-red-600">Sim</span></td>
+                                            <td>Estado inicial (<code>ACTIVE</code> para revisão, <code>PAUSED</code> para salvar).</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <a href="https://developers.facebook.com/docs/marketing-api/reference/ad-group/" target="_blank" class="doc-link">Doc: Nó de Anúncio &rarr;</a>
+                            
+                            <h4 class="mt-6">Exemplo de Chamada (cURL)</h4>
+                            <pre id="code-ad"><button class="copy-btn" data-target="code-ad">Copiar</button><code><span class="token-key">curl</span> -X POST \
+  -F <span class="token-string">'name=Anúncio Final - Coleção Verão'</span> \
+  -F <span class="token-string">'adset_id=&lt;ADSET_ID&gt;'</span> \
+  -F <span class="token-string">'creative={"creative_id":"&lt;CREATIVE_ID&gt;"}'</span> \
+  -F <span class="token-string">'status=PAUSED'</span> \
+  -F <span class="token-string">'access_token=&lt;ACCESS_TOKEN&gt;'</span> \
+  <span class="token-url">https://graph.facebook.com/v24.0/act_{AD_ACCOUNT_ID}/ads</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- 3. BUSCAR DADOS (GET)                         -->
+            <!-- ============================================= -->
+            <section id="get-data-content" class="main-section hidden">
+                <div class="flex flex-col md:flex-row gap-8">
+                    <!-- Navegação Vertical -->
+                    <aside class="w-full md:w-1/4">
+                        <h2 class="text-3xl !mb-5">Buscar Dados</h2>
+                        <nav id="get-data-vnav" class="space-y-1">
+                            <button class="v-nav-btn active" data-target="get-hierarchy">Navegar na Hierarquia</button>
+                            <button class="v-nav-btn" data-target="get-insights">API de Insights</button>
+                        </nav>
+                    </aside>
+                    
+                    <!-- Conteúdo -->
+                    <div class="w-full md:w-3/4 bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-indigo-100">
+
+                        <div id="get-hierarchy" class="get-data-pane">
+                            <h3>Navegando na Hierarquia (GET)</h3>
+                            <p class="mb-4">É possível consultar qualquer objeto pelo seu ID para obter os seus metadados. Use o parâmetro <code>fields</code> para especificar quais dados retornar e a expansão de campos (<code>adsets{name}</code>) para obter dados de objetos relacionados numa única chamada.</p>
+
+                            <h4>Exemplo: Obter o nome da campanha e os nomes de todos os seus conjuntos de anúncios</h4>
+                            <pre id="code-get-hierarchy"><button class="copy-btn" data-target="code-get-hierarchy">Copiar</button><code><span class="token-key">curl</span> -G \
+  -d <span class="token-string">'fields=name,adsets{name}'</span> \
+  -d <span class="token-string">'access_token=&lt;ACCESS_TOKEN&gt;'</span> \
+  <span class="token-url">https://graph.facebook.com/v24.0/{CAMPAIGN_ID}</span></code></pre>
+                        </div>
+
+                        <div id="get-insights" class="get-data-pane hidden">
+                            <h3>A API de Insights</h3>
+                            <p class="mb-4">A API de Insights é a interface unificada para obter estatísticas de desempenho. Está disponível como uma aresta (<code>/insights</code>) em todos os níveis da hierarquia (conta, campanha, conjunto, anúncio).</p>
+                            <p class="mb-4">Combine parâmetros como <code>level</code>, <code>breakdowns</code>, <code>filtering</code> e <code>time_range</code> para criar relatórios programáticos de BI.</p>
+
+                            <h4>Parâmetros Chave da API de Insights</h4>
+                            <ul class="list-disc list-inside space-y-2 mb-4 pl-4">
+                                <li><code>level</code>: Agrega os dados ao nível especificado (<code>campaign</code>, <code>adset</code>, <code>ad</code>).</li>
+                                <li><code>date_preset</code>: Um intervalo de tempo predefinido (<code>last_7d</code>, <code>last_30d</code>, <code>this_month</code>).</li>
+                                <li><code>time_range</code>: Um intervalo de tempo personalizado com <code>since</code> e <code>until</code> (<code>YYYY-MM-DD</code>).</li>
+                                <li><code>fields</code>: Uma lista de métricas a serem retornadas (ex: <code>spend</code>, <code>impressions</code>, <code>clicks</code>, <code>cpc</code>, <code>cpm</code>, <code>ctr</code>, <code>actions</code>).</li>
+                                <li><code>breakdowns</code>: Segmenta os resultados pela dimensão (ex: <code>age</code>, <code>gender</code>, <code>country</code>, <code>placement</code>, <code>device_platform</code>).</li>
+                            </ul>
+
+                            <h4>Exemplo: Relatório de gastos e impressões (últimos 7 dias) por dispositivo</h4>
+                            <p class="mb-2">Esta chamada obtém dados a nível de <code>adset</code>, segmentados por <code>device_platform</code>.</p>
+                            <pre id="code-insights"><button class="copy-btn" data-target="code-insights">Copiar</button><code><span class="token-key">curl</span> -G \
+  -d <span class="token-string">'level=adset'</span> \
+  -d <span class="token-string">'date_preset=last_7d'</span> \
+  -d <span class="token-string">'fields=spend,impressions'</span> \
+  -d <span class="token-string">'breakdowns=device_platform'</span> \
+  -d <span class="token-string">'access_token=&lt;ACCESS_TOKEN&gt;'</span> \
+  <span class="token-url">https://graph.facebook.com/v24.0/{CAMPAIGN_ID}/insights</span></code></pre>
+                            <a href="https://developers.facebook.com/docs/marketing-api/insights/" target="_blank" class="doc-link">Doc: API de Insights &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================= -->
+            <!-- 4. POSTAR NO INSTAGRAM (POST)                 -->
+            <!-- ============================================= -->
+            <section id="post-insta-content" class="main-section hidden">
+                <div class="flex flex-col md:flex-row gap-8">
+                    <!-- Navegação Vertical -->
+                    <aside class="w-full md:w-1/4">
+                        <h2 class="text-3xl !mb-5">Publicar no Instagram</h2>
+                        <nav id="post-insta-vnav" class="space-y-1">
+                            <button class="v-nav-btn active" data-target="insta-flow">Fluxo de Publicação</button>
+                            <button class="v-nav-btn" data-target="insta-image">Imagem Única</button>
+                            <button class="v-nav-btn" data-target="insta-reel">Reel</button>
+                            <button class="v-nav-btn" data-target="insta-carousel">Carrossel</button>
+                        </nav>
+                    </aside>
+                    
+                    <!-- Conteúdo -->
+                    <div class="w-full md:w-3/4 bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-indigo-100">
+
+                        <div id="insta-flow" class="post-insta-pane">
+                            <h3>O Fluxo de Publicação de Conteúdo</h3>
+                            <p class="mb-4">A publicação programática em contas Profissionais do Instagram (Business ou Creator) é um processo assíncrono de duas etapas para garantir que os ficheiros de mídia sejam carregados e processados corretamente.</p>
+                            <p class="mb-4"><strong>Limite Importante:</strong> As contas estão limitadas a 100 publicações via API por período de 24 horas.</p>
+
+                            <ol class="list-decimal list-inside space-y-3 mb-4 pl-4">
+                                <li class="font-semibold">
+                                    Etapa 1: Criar um Container de Mídia (<code>POST /{ig-user-id}/media</code>)
+                                    <p class="font-normal text-slate-700 pl-2">Esta chamada inicia o upload do ficheiro (imagem/vídeo) para os servidores da Meta. A API retorna imediatamente um ID de container (<code>id</code>). O processamento do ficheiro ocorre de forma assíncrona.</p>
+                                </li>
+                                <li class="font-semibold">
+                                    Etapa 2: Publicar o Container (<code>POST /{ig-user-id}/media_publish</code>)
+                                    <p class="font-normal text-slate-700 pl-2">Após a criação, a sua aplicação deve consultar o estado do container (<code>GET /{container-id}?fields=status_code</code>) até que o estado seja <code>FINISHED</code>. Uma vez pronto, esta segunda chamada usa o <code>creation_id</code> (o ID do container) para publicar o conteúdo.</p>
+                                </li>
+                            </ol>
+                            <p class="mt-4 bg-indigo-50 border border-indigo-200 text-indigo-800 p-4 rounded-lg"><strong>Dica:</strong> É crucial implementar um mecanismo de sondagem (polling) com um atraso razoável (ex: a cada 5-10 segundos) para verificar o estado do container antes de tentar publicar.</p>
+                            <a href="https://developers.facebook.com/docs/instagram-platform/content-publishing" target="_blank" class="doc-link">Doc: Guia de Publicação de Conteúdo &rarr;</a>
+                            <a href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media/" target="_blank" class="doc-link">Doc: Referência /media &rarr;</a>
+                        </div>
+                        
+                        <div id="insta-image" class="post-insta-pane hidden">
+                            <h3>Publicar uma Imagem Única</h3>
+                            <p class="mb-4">Este é o fluxo mais simples, composto por duas chamadas.</p>
+                            
+                            <h4>Etapa 1: Criar o Container de Imagem</h4>
+                            <pre id="code-insta-img-1"><button class="copy-btn" data-target="code-insta-img-1">Copiar</button><code><span class="token-comment"># Envia a URL da imagem e a legenda</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media"</span> \
+  -d <span class="token-string">"image_url=https://www.example.com/image.jpg"</span> \
+  -d <span class="token-string">"caption=Legenda da minha imagem! #exemplo"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1789...CONTAINER_ID"}</span></code></pre>
+
+                            <h4 class="mt-6">Etapa 2: Publicar o Container</h4>
+                            <p class="mb-2">Use o ID do container da Etapa 1 (após verificar o estado <code>FINISHED</code>).</p>
+                            <pre id="code-insta-img-2"><button class="copy-btn" data-target="code-insta-img-2">Copiar</button><code><span class="token-comment"># Publica o container</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media_publish"</span> \
+  -d <span class="token-string">"creation_id=1789...CONTAINER_ID"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1798...MEDIA_ID"}</span></code></pre>
+                        </div>
+                        
+                        <div id="insta-reel" class="post-insta-pane hidden">
+                            <h3>Publicar um Reel</h3>
+                            <p class="mb-4">O fluxo é similar ao de imagem, mas requer <code>media_type=REELS</code> e <code>video_url</code>.</p>
+                            
+                            <h4>Etapa 1: Criar o Container de Vídeo (Reel)</h4>
+                            <pre id="code-insta-reel-1"><button class="copy-btn" data-target="code-insta-reel-1">Copiar</button><code><span class="token-comment"># Envia a URL do vídeo e especifica media_type</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media"</span> \
+  -d <span class="token-string">"media_type=REELS"</span> \
+  -d <span class="token-string">"video_url=https://www.example.com/reel.mp4"</span> \
+  -d <span class="token-string">"caption=Meu novo Reel!"</span> \
+  -d <span class="token-string">"share_to_feed=true"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1801...CONTAINER_ID"}</span></code></pre>
+
+                            <h4 class="mt-6">Etapa 2: Publicar o Container</h4>
+                            <p class="mb-2">Use o ID do container da Etapa 1 (após verificar o estado <code>FINISHED</code>).</p>
+                            <pre id="code-insta-reel-2"><button class="copy-btn" data-target="code-insta-reel-2">Copiar</button><code><span class="token-comment"># Publica o container do Reel</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media_publish"</span> \
+  -d <span class="token-string">"creation_id=1801...CONTAINER_ID"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1802...MEDIA_ID"}</span></code></pre>
+                        </div>
+
+                        <div id="insta-carousel" class="post-insta-pane hidden">
+                            <h3>Publicar um Carrossel</h3>
+                            <p class="mb-4">Este é o fluxo mais complexo, exigindo um container para cada item e um container "pai" para o carrossel.</p>
+                            
+                            <h4>Etapa 1: Criar Containers para Itens (2 a 10)</h4>
+                            <p class="mb-2">Crie um container para cada imagem ou vídeo, definindo <code>is_carousel_item=true</code>.</p>
+                            <pre id="code-insta-car-1"><button class="copy-btn" data-target="code-insta-car-1">Copiar</button><code><span class="token-comment"># Item 1 (Imagem)</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media"</span> \
+  -d <span class="token-string">"image_url=https://www.example.com/image1.jpg"</span> \
+  -d <span class="token-string">"is_carousel_item=true"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1771...ITEM1_ID"}</span>
+
+<span class="token-comment"># Item 2 (Vídeo)</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media"</span> \
+  -d <span class="token-string">"video_url=https://www.example.com/video2.mp4"</span> \
+  -d <span class="token-string">"media_type=VIDEO"</span> \
+  -d <span class="token-string">"is_carousel_item=true"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1772...ITEM2_ID"}</span></code></pre>
+
+                            <h4 class="mt-6">Etapa 2: Criar o Container do Carrossel</h4>
+                            <p class="mb-2">Crie o container "pai" com <code>media_type=CAROUSEL</code>, passando os IDs dos itens em <code>children</code> (após estarem <code>FINISHED</code>).</p>
+                            <pre id="code-insta-car-2"><button class="copy-btn" data-target="code-insta-car-2">Copiar</button><code><span class="token-comment"># Cria o container "pai" do carrossel</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media"</span> \
+  -d <span class="token-string">"media_type=CAROUSEL"</span> \
+  -d <span class="token-string">"caption=Meu carrossel com imagem e vídeo!"</span> \
+  -d <span class="token-string">"children=1771...ITEM1_ID,1772...ITEM2_ID"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1773...CAROUSEL_CONTAINER_ID"}</span></code></pre>
+
+                            <h4 class="mt-6">Etapa 3: Publicar o Container do Carrossel</h4>
+                            <p class="mb-2">Publique o container "pai" (após este estar <code>FINISHED</code>).</p>
+                            <pre id="code-insta-car-3"><button class="copy-btn" data-target="code-insta-car-3">Copiar</button><code><span class="token-comment"># Publica o carrossel</span>
+<span class="token-key">curl</span> -X POST <span class="token-url">"https://graph.facebook.com/v24.0/{ig-user-id}/media_publish"</span> \
+  -d <span class="token-string">"creation_id=1773...CAROUSEL_CONTAINER_ID"</span> \
+  -d <span class="token-string">"access_token=&lt;ACCESS_TOKEN&gt;"</span>
+<span class="token-comment"># Resposta: {"id": "1799...MEDIA_ID"}</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const mainNavButtons = document.querySelectorAll('.main-nav-btn');
+            const mainSections = document.querySelectorAll('.main-section');
+
+            mainNavButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetId = this.getAttribute('data-target');
+                    
+                    mainNavButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+
+                    mainSections.forEach(section => {
+                        if (section.id === targetId) {
+                            section.classList.remove('hidden');
+                        } else {
+                            section.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            function setupVerticalNav(navId, contentPaneClass) {
+                const vNavButtons = document.querySelectorAll(`#${navId} .v-nav-btn`);
+                const vNavContents = document.querySelectorAll(contentPaneClass);
+
+                vNavButtons.forEach(button => {
+                    button.addEventListener('click', function() {
+                        const targetId = this.getAttribute('data-target');
+                        
+                        vNavButtons.forEach(btn => btn.classList.remove('active'));
+                        this.classList.add('active');
+
+                        vNavContents.forEach(content => {
+                            if (content.id === targetId) {
+                                content.classList.remove('hidden');
+                            } else {
+                                content.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+            }
+
+            setupVerticalNav('create-ads-vnav', '.create-ads-pane');
+            setupVerticalNav('get-data-vnav', '.get-data-pane');
+            setupVerticalNav('post-insta-vnav', '.post-insta-pane');
+
+            const copyButtons = document.querySelectorAll('.copy-btn');
+            copyButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetId = this.getAttribute('data-target');
+                    const preElement = document.getElementById(targetId);
+                    if (preElement) {
+                        const code = preElement.querySelector('code').innerText;
+                        
+                        const el = document.createElement('textarea');
+                        el.value = code;
+                        el.setAttribute('readonly', '');
+                        el.style.position = 'absolute';
+                        el.style.left = '-9999px';
+                        document.body.appendChild(el);
+                        
+                        el.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(el);
+
+                        const originalText = this.innerText;
+                        this.innerText = 'Copiado!';
+                        this.style.backgroundColor = '#22c55e';
+                        this.style.color = '#ffffff';
+                        this.style.borderColor = '#16a34a';
+                        
+                        setTimeout(() => {
+                            this.innerText = originalText;
+                            this.style.backgroundColor = '#312e81';
+                            this.style.color = '#eef2ff';
+                            this.style.borderColor = '#4f46e5';
+                        }, 2000);
+                    }
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
